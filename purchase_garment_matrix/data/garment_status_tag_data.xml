@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo noupdate="1">
+    <record id="garment_status_waiting_pps_lds" model="garment.status.tag">
+        <field name="name">WAITING FOR PPS AND LDs</field>
+        <field name="color">2</field>
+        <field name="sequence">10</field>
+    </record>
+    <record id="garment_status_waiting_pps_test_print" model="garment.status.tag">
+        <field name="name">WAITING FOR PPS AND TEST PRINT</field>
+        <field name="color">3</field>
+        <field name="sequence">20</field>
+    </record>
+    <record id="garment_status_pps_approved" model="garment.status.tag">
+        <field name="name">PPS APPROVED</field>
+        <field name="color">10</field>
+        <field name="sequence">30</field>
+    </record>
+    <record id="garment_status_in_production" model="garment.status.tag">
+        <field name="name">IN PRODUCTION</field>
+        <field name="color">4</field>
+        <field name="sequence">40</field>
+    </record>
+    <record id="garment_status_shipped" model="garment.status.tag">
+        <field name="name">SHIPPED</field>
+        <field name="color">7</field>
+        <field name="sequence">50</field>
+    </record>
+</odoo>

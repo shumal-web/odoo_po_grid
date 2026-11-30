@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="garment_status_tag_view_list" model="ir.ui.view">
+        <field name="name">garment.status.tag.view.list</field>
+        <field name="model">garment.status.tag</field>
+        <field name="arch" type="xml">
+            <list string="Garment Statuses" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="color" widget="color_picker"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="garment_status_tag_action" model="ir.actions.act_window">
+        <field name="name">Garment Statuses</field>
+        <field name="res_model">garment.status.tag</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Create a garment status tag
+            </p>
+            <p>
+                Configure status tags and colors (e.g. Waiting for PPS and LDs, PPS Approved) for purchase order garment matrix lines.
+            </p>
+        </field>
+    </record>
+
+    <menuitem
+        id="menu_garment_status_tag"
+        name="Garment Statuses"
+        parent="purchase.menu_purchase_config"
+        action="garment_status_tag_action"
+        sequence="50"
+    />
+</odoo>

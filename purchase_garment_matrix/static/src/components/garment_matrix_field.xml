@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="purchase_garment_matrix.GarmentMatrixField">
+        <div class="o_garment_matrix_field o_field_one2many o_field_x2many w-100">
+            <div class="o_list_view o_field_x2many_list w-100">
+                <div class="o_list_renderer o_renderer table-responsive w-100">
+                    <table class="o_list_table table table-sm table-hover position-relative mb-0 o_list_table_ungrouped table-striped">
+                        <thead>
+                            <tr>
+                                <th class="o_column_sortable align-middle o_gm_col_style">Style</th>
+                                <th class="o_column_sortable align-middle o_gm_col_color">Variant / Color</th>
+                                <t t-foreach="mergedColumns" t-as="col" t-key="col.id">
+                                    <th class="o_list_number_th align-middle text-center o_gm_col_size" t-esc="col.name"/>
+                                </t>
+                                <th class="o_list_number_th align-middle text-end o_gm_col_total">Total</th>
+                                <th class="o_list_number_th align-middle text-end o_gm_col_price">Unit Price</th>
+                                <th class="o_list_number_th align-middle text-end o_gm_col_amount">Subtotal</th>
+                                <th class="o_column_sortable align-middle o_gm_col_status">Status</th>
+                                <th class="o_column_sortable align-middle o_gm_col_status_date">Status Date</th>
+                                <th t-if="isEditable" class="o_list_actions_header align-middle"/>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="allRows" t-as="row" t-key="row.key">
+                                <tr class="o_data_row">
+                                    <td class="o_data_cell align-middle fw-semibold text-nowrap o_gm_col_style" t-esc="row.style"/>
+                                    <td class="o_data_cell align-middle o_gm_col_color" t-esc="row.color"/>
+                                    <t t-foreach="mergedColumns" t-as="col" t-key="col.id">
+                                        <t t-set="cell" t-value="getCell(row, col.id)"/>
+                                        <td class="o_data_cell o_list_number align-middle text-center o_gm_cell_qty">
+                                            <t t-if="cell and cell.available">
+                                                <t t-if="isEditable">
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        step="1"
+                                                        t-att-value="formatQty(cell.qty)"
+                                                        t-att-class="'o_input o_gm_qty_input text-center' + (!cell.qty ? ' o_gm_zero_input' : '')"
+                                                        t-on-change="(ev) => this.onQtyChange(row, col.id, ev)"
+                                                    />
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-att-class="!cell.qty ? 'text-muted' : ''" t-esc="formatQty(cell.qty)"/>
+                                                </t>
+                                            </t>
+                                            <t t-else="">
+                                                <span class="text-muted">—</span>
+                                            </t>
+                                        </td>
+                                    </t>
+                                    <td class="o_data_cell o_list_number align-middle text-end fw-semibold o_gm_col_total" t-esc="formatQty(row.total)"/>
+                                    <td class="o_data_cell o_list_number align-middle text-end o_gm_col_price">
+                                        <t t-if="isEditable and row.price !== null and !row.isDraft">
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                t-att-value="row.price"
+                                                class="o_input o_gm_price_input text-end"
+                                                t-on-change="(ev) => this.onPriceChange(row, ev)"
+                                            />
+                                        </t>
+                                        <t t-else="">
+                                            <span t-esc="row.price_formatted"/>
+                                        </t>
+                                    </td>
+                                    <td class="o_data_cell o_list_number align-middle text-end fw-semibold text-nowrap o_gm_col_amount" t-esc="row.amount_formatted"/>
+                                    <td class="o_data_cell align-middle o_gm_col_status">
+                                        <div class="o_gm_status_wrapper position-relative d-inline-flex align-items-center">
+                                            <span
+                                                t-if="row.status_id"
+                                                t-att-class="'o_tag badge rounded-pill text-truncate o_gm_status_badge o_tag_color_' + (row.status_color || 0)"
+                                                t-att-title="row.status_name"
+                                                t-esc="row.status_name"
+                                            />
+                                            <span
+                                                t-else=""
+                                                class="o_gm_status_placeholder text-muted small"
+                                            >
+                                                Set status...
+                                            </span>
+                                            <select
+                                                t-if="isEditable and !row.isDraft"
+                                                class="o_gm_status_overlay"
+                                                t-att-value="row.status_id || ''"
+                                                t-on-change="(ev) => this.onStatusChange(row, ev)"
+                                                aria-label="Status"
+                                            >
+                                                <option value="" t-att-selected="!row.status_id">— Clear Status —</option>
+                                                <t t-foreach="statusTags" t-as="tag" t-key="tag.id">
+                                                    <option
+                                                        t-att-value="tag.id"
+                                                        t-att-selected="row.status_id === tag.id"
+                                                        t-esc="tag.name"
+                                                    />
+                                                </t>
+                                            </select>
+                                        </div>
+                                    </td>
+                                    <td class="o_data_cell align-middle o_gm_col_status_date">
+                                        <t t-if="isEditable and !row.isDraft">
+                                            <input
+                                                type="date"
+                                                class="o_input o_gm_date_input"
+                                                t-att-value="row.status_date || ''"
+                                                t-on-change="(ev) => this.onStatusDateChange(row, ev)"
+                                            />
+                                        </t>
+                                        <t t-else="">
+                                            <span class="text-nowrap" t-esc="row.status_date || ''"/>
+                                        </t>
+                                    </td>
+                                    <td t-if="isEditable" class="o_list_record_remove align-middle text-center">
+                                        <button
+                                            type="button"
+                                            class="btn fa fa-trash-o p-0"
+                                            aria-label="Delete row"
+                                            title="Delete row"
+                                            t-on-click="() => this.onRemoveRow(row)"
+                                        />
+                                    </td>
+                                </tr>
+                            </t>
+
+                            <tr t-if="!allRows.length and !state.addingProduct and !otherLines.length">
+                                <td t-att-colspan="mergedColumns.length + (isEditable ? 8 : 7)" class="text-center text-muted py-4">
+                                    No garment styles added yet. Click "Add a product" below to select a style and enter size quantities.
+                                </td>
+                            </tr>
+
+                            <tr t-if="state.addingProduct" class="o_data_row o_selected_row">
+                                <td t-att-colspan="mergedColumns.length + (isEditable ? 8 : 7)" class="o_data_cell align-middle">
+                                    <div class="d-flex align-items-center gap-2 o_gm_add_product_bar">
+                                        <div class="flex-grow-1" style="max-width: 420px;">
+                                            <Many2XAutocomplete
+                                                resModel="'product.template'"
+                                                fieldString="'Product'"
+                                                activeActions="activeActions"
+                                                getDomain="() => this.getProductDomain()"
+                                                update="(val) => this.onSelectProduct(val)"
+                                                placeholder="'Type a garment style or product name...'"
+                                                autofocus="true"
+                                            />
+                                        </div>
+                                        <button type="button" class="btn btn-sm btn-secondary" t-on-click="onCancelAddProduct">
+                                            Cancel
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+
+                            <tr t-if="isEditable and !state.addingProduct">
+                                <td t-att-colspan="mergedColumns.length + 8" class="o_field_x2many_list_row_add">
+                                    <a href="#" role="button" tabindex="0" t-on-click.prevent="onStartAddProduct">
+                                        Add a product
+                                    </a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <t t-if="otherLines.length">
+                <div class="mt-4">
+                    <h6 class="text-uppercase text-muted fw-bold small mb-2">Other Purchase Items</h6>
+                    <div class="o_list_view o_field_x2many_list w-100">
+                        <div class="o_list_renderer o_renderer table-responsive w-100">
+                            <table class="o_list_table table table-sm table-hover position-relative mb-0 o_list_table_ungrouped table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Reference</th>
+                                        <th>Product</th>
+                                        <th class="o_list_number_th text-end">Quantity</th>
+                                        <th class="o_list_number_th text-end">Unit Price</th>
+                                        <th class="o_list_number_th text-end">Subtotal</th>
+                                        <th class="o_gm_col_status">Status</th>
+                                        <th class="o_gm_col_status_date">Status Date</th>
+                                        <th t-if="isEditable" class="o_list_actions_header"/>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-foreach="otherLines" t-as="line" t-key="line.line_index">
+                                        <tr class="o_data_row">
+                                            <td class="o_data_cell align-middle text-nowrap" t-esc="line.default_code"/>
+                                            <td class="o_data_cell align-middle" t-esc="line.display_name"/>
+                                            <td class="o_data_cell o_list_number align-middle text-end">
+                                                <t t-if="isEditable">
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        step="1"
+                                                        t-att-value="formatQty(line.qty)"
+                                                        class="o_input o_gm_qty_input text-end"
+                                                        t-on-change="(ev) => this.onOtherQtyChange(line, ev)"
+                                                    />
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-esc="formatQty(line.qty)"/>
+                                                </t>
+                                            </td>
+                                            <td class="o_data_cell o_list_number align-middle text-end">
+                                                <t t-if="isEditable">
+                                                    <input
+                                                        type="number"
+                                                        min="0"
+                                                        step="0.01"
+                                                        t-att-value="line.price_unit"
+                                                        class="o_input o_gm_price_input text-end"
+                                                        t-on-change="(ev) => this.onOtherPriceChange(line, ev)"
+                                                    />
+                                                </t>
+                                                <t t-else="">
+                                                    <span t-esc="line.price_formatted"/>
+                                                </t>
+                                            </td>
+                                            <td class="o_data_cell o_list_number align-middle text-end fw-semibold" t-esc="line.amount_formatted"/>
+                                            <td class="o_data_cell align-middle o_gm_col_status">
+                                                <div class="o_gm_status_wrapper position-relative d-inline-flex align-items-center">
+                                                    <span
+                                                        t-if="line.status_id"
+                                                        t-att-class="'o_tag badge rounded-pill text-truncate o_gm_status_badge o_tag_color_' + (line.status_color || 0)"
+                                                        t-att-title="line.status_name"
+                                                        t-esc="line.status_name"
+                                                    />
+                                                    <span
+                                                        t-else=""
+                                                        class="o_gm_status_placeholder text-muted small"
+                                                    >
+                                                        Set status...
+                                                    </span>
+                                                    <select
+                                                        t-if="isEditable"
+                                                        class="o_gm_status_overlay"
+                                                        t-att-value="line.status_id || ''"
+                                                        t-on-change="(ev) => this.onOtherStatusChange(line, ev)"
+                                                        aria-label="Status"
+                                                    >
+                                                        <option value="" t-att-selected="!line.status_id">— Clear Status —</option>
+                                                        <t t-foreach="statusTags" t-as="tag" t-key="tag.id">
+                                                            <option
+                                                                t-att-value="tag.id"
+                                                                t-att-selected="line.status_id === tag.id"
+                                                                t-esc="tag.name"
+                                                            />
+                                                        </t>
+                                                    </select>
+                                                </div>
+                                            </td>
+                                            <td class="o_data_cell align-middle o_gm_col_status_date">
+                                                <t t-if="isEditable">
+                                                    <input
+                                                        type="date"
+                                                        class="o_input o_gm_date_input"
+                                                        t-att-value="line.status_date || ''"
+                                                        t-on-change="(ev) => this.onOtherStatusDateChange(line, ev)"
+                                                    />
+                                                </t>
+                                                <t t-else="">
+                                                    <span class="text-nowrap" t-esc="line.status_date || ''"/>
+                                                </t>
+                                            </td>
+                                            <td t-if="isEditable" class="o_list_record_remove align-middle text-center">
+                                                <button
+                                                    type="button"
+                                                    class="btn fa fa-trash-o p-0"
+                                                    aria-label="Delete line"
+                                                    title="Delete line"
+                                                    t-on-click="() => this.onRemoveOtherLine(line)"
+                                                />
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

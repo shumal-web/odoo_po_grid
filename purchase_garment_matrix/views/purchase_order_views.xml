@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="purchase_order_form_garment_matrix" model="ir.ui.view">
+        <field name="name">purchase.order.form.garment.matrix</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
+                <field name="garment_status_id" optional="hide" options="{'no_open': True}"/>
+                <field name="garment_status_date" optional="hide"/>
+            </xpath>
+            <xpath expr="//notebook/page[@name='products']" position="after">
+                <page string="Garment Matrix" name="garment_matrix">
+                    <field name="garment_matrix_action" invisible="1"/>
+                    <field name="garment_matrix_data" widget="garment_matrix" nolabel="1" readonly="0"/>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

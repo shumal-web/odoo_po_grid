@@ -1,0 +1,159 @@
+.o_field_garment_matrix {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden;
+}
+
+.o_garment_matrix_field {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+
+    .o_list_view,
+    .o_list_renderer {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .o_list_table {
+        width: 100%;
+        table-layout: auto;
+        font-size: 0.8125rem;
+
+        th,
+        td {
+            padding-left: 0.25rem;
+            padding-right: 0.25rem;
+        }
+    }
+
+    .o_gm_col_style {
+        min-width: 6.5rem;
+        max-width: 8rem;
+    }
+
+    .o_gm_col_color {
+        min-width: 6rem;
+        max-width: 8.5rem;
+    }
+
+    .o_gm_col_size,
+    .o_gm_cell_qty {
+        min-width: 1.95rem;
+        padding-left: 0.1rem !important;
+        padding-right: 0.1rem !important;
+    }
+
+    .o_gm_col_total {
+        min-width: 2.8rem;
+    }
+
+    .o_gm_col_price {
+        min-width: 3.75rem;
+    }
+
+    .o_gm_col_amount {
+        min-width: 4.75rem;
+    }
+
+    .o_gm_col_status {
+        min-width: 7rem;
+        max-width: 9rem;
+    }
+
+    .o_gm_col_status_date {
+        min-width: 6.5rem;
+        width: 6.75rem;
+    }
+
+    .o_list_actions_header,
+    .o_list_record_remove {
+        width: 1.75rem;
+        min-width: 1.75rem;
+    }
+
+    .o_gm_qty_input,
+    .o_gm_price_input,
+    .o_gm_date_input {
+        width: 100%;
+        padding: 2px 2px;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 2px;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+
+        &::-webkit-outer-spin-button,
+        &::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        -moz-appearance: textfield;
+
+        &:hover {
+            border-color: var(--o-input-border-color, #ced4da);
+            background: var(--o-view-background-color, #fff);
+        }
+
+        &:focus {
+            border-color: var(--o-brand-primary, #714b67);
+            background: var(--o-view-background-color, #fff);
+        }
+    }
+
+    .o_gm_qty_input {
+        min-width: 1.75rem;
+        padding: 2px 1px;
+    }
+
+    .o_gm_price_input {
+        min-width: 3.5rem;
+    }
+
+    .o_gm_date_input {
+        font-size: 0.78rem;
+        padding: 2px 1px;
+    }
+
+    .o_gm_zero_input {
+        color: var(--o-gray-500, #adb5bd);
+
+        &:focus {
+            color: inherit;
+        }
+    }
+
+    .o_gm_status_wrapper {
+        max-width: 100%;
+        min-height: 1.5rem;
+        cursor: pointer;
+
+        &:hover .o_gm_status_placeholder {
+            text-decoration: underline;
+        }
+    }
+
+    .o_gm_status_badge {
+        max-width: 8.5rem;
+    }
+
+    .o_gm_status_overlay {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        cursor: pointer;
+    }
+
+    .o_gm_add_product_bar {
+        .o-autocomplete {
+            width: 100%;
+        }
+    }
+}
