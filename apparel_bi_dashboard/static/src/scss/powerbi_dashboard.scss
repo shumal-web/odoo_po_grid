@@ -1,0 +1,91 @@
+// Power BI-inspired theme for Odoo 19 Spreadsheet Dashboards
+.o_spreadsheet_dashboard_action {
+    background-color: #f3f4f6 !important;
+
+    .o_control_panel {
+        background-color: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .o_control_panel_actions {
+        .o-filter-value {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 2px 8px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+            &:hover,
+            &:focus-within {
+                border-color: #94a3b8;
+                box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+            }
+        }
+    }
+
+    .o_renderer {
+        background-color: #f3f4f6;
+
+        .o-spreadsheet {
+            background-color: #f3f4f6;
+
+            .o-grid {
+                background-color: #f3f4f6 !important;
+            }
+
+            .o-figure-wrapper,
+            .o-figure {
+                border-radius: 8px !important;
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+                border: 1px solid #e2e8f0 !important;
+                background-color: #ffffff;
+                overflow: hidden;
+            }
+        }
+    }
+}
+
+.o_spreadsheet_dashboard_search_panel {
+    background-color: #1e242b !important;
+    color: #cbd5e1 !important;
+    border-right: 1px solid #0f172a !important;
+    min-width: 195px;
+
+    .o_search_panel_section_header,
+    header {
+        color: #94a3b8 !important;
+        font-size: 0.72rem;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-weight: 700;
+    }
+
+    li {
+        border-radius: 6px;
+        margin: 2px 8px;
+        padding: 6px 10px !important;
+        color: #cbd5e1;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &:hover:not(.active) {
+            background-color: rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff;
+        }
+
+        &.active {
+            background-color: rgba(242, 200, 17, 0.16) !important;
+            color: #f8fafc !important;
+            font-weight: 600;
+            box-shadow: inset 3px 0 0 #f2c811;
+        }
+
+        .o_edit_dashboard {
+            color: #94a3b8;
+
+            &:hover {
+                color: #ffffff;
+            }
+        }
+    }
+}
