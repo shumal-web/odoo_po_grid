@@ -5,14 +5,42 @@
         <field name="model">purchase.order</field>
         <field name="inherit_id" ref="purchase.purchase_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_ref']" position="after">
+                <field name="po_template_type"/>
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
+                <field name="garment_fabric" optional="hide"/>
                 <field name="garment_status_id" optional="hide" options="{'no_open': True}"/>
                 <field name="garment_status_date" optional="hide"/>
             </xpath>
             <xpath expr="//notebook/page[@name='products']" position="after">
-                <page string="Garment Matrix" name="garment_matrix">
+                <page string="Garment Matrix" name="garment_matrix" invisible="po_template_type != 'clothes'">
                     <field name="garment_matrix_action" invisible="1"/>
                     <field name="garment_matrix_data" widget="garment_matrix" nolabel="1" readonly="0"/>
+                </page>
+                <page string="Fabric Sheet" name="fabric_sheet" invisible="po_template_type != 'fabric'">
+                    <field name="order_line" widget="section_and_note_one2many" mode="list" context="{'default_state': 'draft'}" readonly="state in ('cancel', 'done')">
+                        <list editable="bottom" string="Fabric Purchase Lines">
+                            <field name="display_type" column_invisible="1"/>
+                            <field name="currency_id" column_invisible="1"/>
+                            <field name="product_id" string="Product" required="not display_type" domain="[('purchase_ok', '=', True)]"/>
+                            <field name="fabric_code"/>
+                            <field name="fabric_content_color"/>
+                            <field name="fabric_weight"/>
+                            <field name="fabric_width"/>
+                            <field name="fabric_name"/>
+                            <field name="product_qty" string="Meters (Qty)"/>
+                            <field name="price_unit" string="Price/M"/>
+                            <field name="fabric_surcharge"/>
+                            <field name="fabric_total_fob"/>
+                            <field name="fabric_send_to"/>
+                            <field name="fabric_sampling_ydg"/>
+                            <field name="fabric_notes_internal" optional="show"/>
+                            <field name="fabric_notes_vendor" optional="show"/>
+                            <field name="garment_status_id" string="Status" optional="show" options="{'no_open': True}"/>
+                            <field name="garment_status_date" optional="show"/>
+                        </list>
+                    </field>
                 </page>
             </xpath>
         </field>

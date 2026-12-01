@@ -9,6 +9,7 @@
                             <tr>
                                 <th class="o_column_sortable align-middle o_gm_col_style">Style</th>
                                 <th class="o_column_sortable align-middle o_gm_col_color">Variant / Color</th>
+                                <th class="o_column_sortable align-middle o_gm_col_fabric">Fabric</th>
                                 <t t-foreach="mergedColumns" t-as="col" t-key="col.id">
                                     <th class="o_list_number_th align-middle text-center o_gm_col_size" t-esc="col.name"/>
                                 </t>
@@ -24,7 +25,42 @@
                             <t t-foreach="allRows" t-as="row" t-key="row.key">
                                 <tr class="o_data_row">
                                     <td class="o_data_cell align-middle fw-semibold text-nowrap o_gm_col_style" t-esc="row.style"/>
-                                    <td class="o_data_cell align-middle o_gm_col_color" t-esc="row.color"/>
+                                    <td class="o_data_cell align-middle o_gm_col_color">
+                                        <t t-if="isEditable and row.color_options and row.color_options.length">
+                                            <select
+                                                class="o_input o_gm_color_select fw-medium"
+                                                t-att-value="row.selected_color_ptav_id || ''"
+                                                t-on-change="(ev) => this.onColorChange(row, ev)"
+                                                aria-label="Variant Color"
+                                            >
+                                                <t t-foreach="row.color_options" t-as="opt" t-key="opt.ptav_id">
+                                                    <option
+                                                        t-att-value="opt.ptav_id"
+                                                        t-att-selected="row.selected_color_ptav_id === opt.ptav_id"
+                                                        t-esc="opt.name"
+                                                    />
+                                                </t>
+                                            </select>
+                                        </t>
+                                        <t t-else="">
+                                            <div t-esc="row.color"/>
+                                        </t>
+                                        <div t-if="row.supplier_color" class="text-muted small o_gm_supplier_color" t-esc="row.supplier_color"/>
+                                    </td>
+                                    <td class="o_data_cell align-middle o_gm_col_fabric">
+                                        <t t-if="isEditable">
+                                            <input
+                                                type="text"
+                                                placeholder="Fabric..."
+                                                t-att-value="row.fabric || ''"
+                                                class="o_input o_gm_fabric_input"
+                                                t-on-change="(ev) => this.onFabricChange(row, ev)"
+                                            />
+                                        </t>
+                                        <t t-else="">
+                                            <span t-esc="row.fabric || ''"/>
+                                        </t>
+                                    </td>
                                     <t t-foreach="mergedColumns" t-as="col" t-key="col.id">
                                         <t t-set="cell" t-value="getCell(row, col.id)"/>
                                         <td class="o_data_cell o_list_number align-middle text-center o_gm_cell_qty">
@@ -123,13 +159,13 @@
                             </t>
 
                             <tr t-if="!allRows.length and !state.addingProduct and !otherLines.length">
-                                <td t-att-colspan="mergedColumns.length + (isEditable ? 8 : 7)" class="text-center text-muted py-4">
+                                <td t-att-colspan="mergedColumns.length + (isEditable ? 9 : 8)" class="text-center text-muted py-4">
                                     No garment styles added yet. Click "Add a product" below to select a style and enter size quantities.
                                 </td>
                             </tr>
 
                             <tr t-if="state.addingProduct" class="o_data_row o_selected_row">
-                                <td t-att-colspan="mergedColumns.length + (isEditable ? 8 : 7)" class="o_data_cell align-middle">
+                                <td t-att-colspan="mergedColumns.length + (isEditable ? 9 : 8)" class="o_data_cell align-middle">
                                     <div class="d-flex align-items-center gap-2 o_gm_add_product_bar">
                                         <div class="flex-grow-1" style="max-width: 420px;">
                                             <Many2XAutocomplete
@@ -150,7 +186,7 @@
                             </tr>
 
                             <tr t-if="isEditable and !state.addingProduct">
-                                <td t-att-colspan="mergedColumns.length + 8" class="o_field_x2many_list_row_add">
+                                <td t-att-colspan="mergedColumns.length + 9" class="o_field_x2many_list_row_add">
                                     <a href="#" role="button" tabindex="0" t-on-click.prevent="onStartAddProduct">
                                         Add a product
                                     </a>

@@ -135,6 +135,10 @@ export class GarmentMatrixField extends Component {
                     other_ptav_ids: preview.other_ptav_ids || [],
                     style: preview.style,
                     color: preview.color,
+                    supplier_color: preview.supplier_color || "",
+                    selected_color_ptav_id: preview.selected_color_ptav_id || false,
+                    color_options: preview.color_options || [],
+                    fabric: preview.fabric || "",
                     size_pavs: preview.size_pavs || [],
                     cells,
                     total: 0,
@@ -167,6 +171,7 @@ export class GarmentMatrixField extends Component {
             template_id: row.template_id,
             other_ptav_ids: row.other_ptav_ids || [],
             size_pav_id: colId,
+            fabric: row.fabric || "",
             qty,
         });
         if (row.isDraft) {
@@ -185,6 +190,50 @@ export class GarmentMatrixField extends Component {
             template_id: row.template_id,
             other_ptav_ids: row.other_ptav_ids || [],
             price,
+        });
+    }
+
+    async onFabricChange(row, ev) {
+        const fabric = (ev.target.value || "").trim();
+        if (row.isDraft) {
+            row.fabric = fabric;
+            return;
+        }
+        if (fabric === (row.fabric || "")) {
+            return;
+        }
+        await this._dispatchAction({
+            type: "set_fabric",
+            template_id: row.template_id,
+            other_ptav_ids: row.other_ptav_ids || [],
+            fabric,
+        });
+    }
+
+    async onColorChange(row, ev) {
+        const newColorPtavId = ev.target.value ? parseInt(ev.target.value, 10) : false;
+        if (!newColorPtavId || newColorPtavId === row.selected_color_ptav_id) {
+            return;
+        }
+        const opt = (row.color_options || []).find((o) => o.ptav_id === newColorPtavId);
+        if (row.isDraft) {
+            const oldId = row.selected_color_ptav_id;
+            const otherIds = (row.other_ptav_ids || []).filter((id) => id !== oldId);
+            otherIds.push(newColorPtavId);
+            row.other_ptav_ids = otherIds;
+            row.selected_color_ptav_id = newColorPtavId;
+            if (opt) {
+                row.color = opt.name;
+                row.supplier_color = opt.supplier_color || "";
+            }
+            row.key = `${row.template_id}:${otherIds.join(",")}`;
+            return;
+        }
+        await this._dispatchAction({
+            type: "set_color",
+            template_id: row.template_id,
+            other_ptav_ids: row.other_ptav_ids || [],
+            new_color_ptav_id: newColorPtavId,
         });
     }
 

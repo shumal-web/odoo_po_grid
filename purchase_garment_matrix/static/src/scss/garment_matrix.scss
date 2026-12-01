@@ -39,8 +39,39 @@
     }
 
     .o_gm_col_color {
-        min-width: 6rem;
-        max-width: 8.5rem;
+        min-width: 7rem;
+        max-width: 10rem;
+    }
+
+    .o_gm_col_fabric {
+        min-width: 5.5rem;
+        max-width: 7.5rem;
+    }
+
+    .o_gm_color_select,
+    .o_gm_fabric_input {
+        width: 100%;
+        padding: 2px 3px;
+        font-size: 0.8125rem;
+        background: transparent;
+        border-color: transparent;
+        border-radius: 2px;
+
+        &:hover {
+            border-color: var(--o-input-border-color, #ced4da);
+            background: var(--o-view-background-color, #fff);
+        }
+
+        &:focus {
+            border-color: var(--o-brand-primary, #714b67);
+            background: var(--o-view-background-color, #fff);
+        }
+    }
+
+    .o_gm_supplier_color {
+        font-size: 0.72rem;
+        line-height: 1.2;
+        padding-left: 3px;
     }
 
     .o_gm_col_size,

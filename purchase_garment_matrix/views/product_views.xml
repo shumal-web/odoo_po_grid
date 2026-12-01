@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="product_attribute_view_form_supplier_color" model="ir.ui.view">
+        <field name="name">product.attribute.view.form.supplier.color</field>
+        <field name="model">product.attribute</field>
+        <field name="inherit_id" ref="product.product_attribute_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='value_ids']/list/field[@name='name']" position="after">
+                <field name="supplier_color" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="product_template_form_view_garment_fabric" model="ir.ui.view">
+        <field name="name">product.template.form.garment.fabric</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="purchase.view_product_supplier_inherit"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='purchase']" position="inside">
+                <group string="Apparel &amp; Fabric Specs">
+                    <group>
+                        <field name="garment_fabric"/>
+                        <field name="fabric_code"/>
+                        <field name="fabric_name"/>
+                    </group>
+                    <group>
+                        <field name="fabric_weight"/>
+                        <field name="fabric_width"/>
+                        <field name="fabric_content_color"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -10,6 +10,7 @@
         "security/ir.model.access.csv",
         "data/garment_status_tag_data.xml",
         "views/garment_status_tag_views.xml",
+        "views/product_views.xml",
         "views/purchase_order_views.xml",
         "report/purchase_garment_report_templates.xml",
     ],

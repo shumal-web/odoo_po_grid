@@ -7,9 +7,32 @@ from odoo import Command, api, fields, models, _
 from odoo.tools.misc import format_amount
 
 
+APPAREL_SIZE_ORDER = {
+    "XXS": 1,
+    "XS": 2,
+    "S": 3,
+    "M": 4,
+    "L": 5,
+    "XL": 6,
+    "XXL": 7,
+    "1X": 8,
+    "2X": 9,
+    "3X": 10,
+}
+
+
 class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
 
+    po_template_type = fields.Selection(
+        [
+            ("clothes", "Clothes / Garments"),
+            ("fabric", "Fabric"),
+        ],
+        string="Purchasing Template",
+        default="clothes",
+        required=True,
+    )
     garment_matrix_html = fields.Html(
         string="Garment Matrix",
         compute="_compute_garment_matrix_html",
@@ -45,8 +68,10 @@ class PurchaseOrder(models.Model):
         "order_line.price_subtotal",
         "order_line.garment_status_id",
         "order_line.garment_status_date",
+        "order_line.garment_fabric",
         "currency_id",
         "state",
+        "po_template_type",
     )
     def _compute_garment_matrix_data(self):
         for order in self:
@@ -68,6 +93,10 @@ class PurchaseOrder(models.Model):
             self._gm_action_set_qty(payload)
         elif action_type == "set_price":
             self._gm_action_set_price(payload)
+        elif action_type == "set_fabric":
+            self._gm_action_set_fabric(payload)
+        elif action_type == "set_color":
+            self._gm_action_set_color(payload)
         elif action_type == "set_status":
             self._gm_action_set_status(payload)
         elif action_type == "set_status_date":
@@ -124,6 +153,11 @@ class PurchaseOrder(models.Model):
             if len(matching_lines) > 1 and self.state in ("draft", "sent"):
                 self.order_line -= matching_lines[1:]
         else:
+            existing_group_lines = self._gm_matching_group_lines(template.id, other_ptav_ids)
+            existing_fabric = next((l.garment_fabric for l in existing_group_lines if l.garment_fabric), None)
+            existing_status = existing_group_lines.mapped("garment_status_id")[:1]
+            existing_status_date = next((l.garment_status_date for l in existing_group_lines if l.garment_status_date), False)
+
             OrderLine = self.env["purchase.order.line"]
             default_vals = OrderLine.default_get(OrderLine._fields.keys())
             last_sequence = self.order_line[-1:].sequence
@@ -146,13 +180,21 @@ class PurchaseOrder(models.Model):
             for line in self.order_line.filtered(lambda l: l.product_id == product):
                 line._product_id_change()
                 line.product_qty = qty
+                if existing_fabric:
+                    line.garment_fabric = existing_fabric
+                elif payload.get("fabric"):
+                    line.garment_fabric = payload.get("fabric")
+                if existing_status:
+                    line.garment_status_id = existing_status.id
+                    line.garment_status_date = existing_status_date
 
     def _gm_matching_group_lines(self, template_id, other_ptav_ids):
         other_set = set(other_ptav_ids or [])
+        template = self.env["product.template"].browse(template_id)
         lines = self.order_line.filtered(
             lambda line: not line.display_type and line.product_id.product_tmpl_id.id == template_id
         )
-        size_attribute = self._detect_size_attribute(lines)
+        size_attribute = self._detect_template_size_attribute(template, lines)
         return lines.filtered(
             lambda line: set(
                 line.product_template_attribute_value_ids.filtered(
@@ -170,6 +212,56 @@ class PurchaseOrder(models.Model):
         )
         if lines:
             lines.write({"price_unit": price})
+
+    def _gm_action_set_fabric(self, payload):
+        fabric = payload.get("fabric") or ""
+        lines = self._gm_matching_group_lines(
+            payload.get("template_id"),
+            payload.get("other_ptav_ids") or [],
+        )
+        if lines:
+            lines.write({"garment_fabric": fabric})
+
+    def _gm_action_set_color(self, payload):
+        template_id = payload.get("template_id")
+        old_other_ptav_ids = payload.get("other_ptav_ids") or []
+        new_color_ptav_id = payload.get("new_color_ptav_id")
+        if not template_id or not new_color_ptav_id:
+            return
+        template = self.env["product.template"].browse(template_id)
+        if not template.exists():
+            return
+        new_color_ptav = self.env["product.template.attribute.value"].browse(int(new_color_ptav_id))
+        if not new_color_ptav.exists():
+            return
+
+        lines = self._gm_matching_group_lines(template_id, old_other_ptav_ids)
+        if not lines:
+            return
+        size_attribute = self._detect_template_size_attribute(template, lines)
+        color_attribute = new_color_ptav.attribute_id
+
+        for line in lines:
+            kept_ptavs = line.product_template_attribute_value_ids.filtered(
+                lambda v: v.attribute_id == size_attribute or v.attribute_id != color_attribute
+            )
+            new_combination = kept_ptavs | new_color_ptav
+            new_product = template._create_product_variant(new_combination)
+            if new_product and new_product != line.product_id:
+                qty = line.product_qty
+                price = line.price_unit
+                fabric = line.garment_fabric
+                status_id = line.garment_status_id.id
+                status_date = line.garment_status_date
+                line.product_id = new_product.id
+                line._product_id_change()
+                line.product_qty = qty
+                line.price_unit = price
+                if fabric:
+                    line.garment_fabric = fabric
+                if status_id:
+                    line.garment_status_id = status_id
+                    line.garment_status_date = status_date
 
     def _gm_action_set_status(self, payload):
         status_id = payload.get("status_id") or False
@@ -266,6 +358,31 @@ class PurchaseOrder(models.Model):
         if line:
             self.order_line -= line
 
+    @staticmethod
+    def _size_sort_key(pav):
+        rank = APPAREL_SIZE_ORDER.get((pav.name or "").strip().upper(), 999)
+        return (pav.sequence or 0, rank, pav.name or "")
+
+    def _get_template_color_options(self, template, size_attribute):
+        other_attr_lines = template.attribute_line_ids.filtered(
+            lambda al: al.attribute_id != size_attribute
+        )
+        color_line = max(
+            other_attr_lines,
+            key=lambda al: ("color" in al.attribute_id.name.lower() or "colour" in al.attribute_id.name.lower(), len(al.value_ids)),
+            default=self.env["product.template.attribute.line"],
+        )
+        if not color_line:
+            return []
+        return [
+            {
+                "ptav_id": ptav.id,
+                "name": ptav.name,
+                "supplier_color": ptav.product_attribute_value_id.supplier_color or "",
+            }
+            for ptav in color_line.product_template_value_ids
+        ]
+
     @api.model
     def get_garment_template_preview(self, template_id, partner_id=False, currency_id=False):
         """Return size matrix metadata for a selected product.template so it can be edited inline."""
@@ -273,7 +390,6 @@ class PurchaseOrder(models.Model):
         if not template.exists():
             return {"is_matrix": False}
 
-        # Find a size-like attribute (or multi-value attribute) on the template
         attr_lines = template.attribute_line_ids.filtered(lambda al: len(al.value_ids) > 1)
         if not attr_lines:
             variant = template.product_variant_id
@@ -288,24 +404,24 @@ class PurchaseOrder(models.Model):
         )
         size_pavs = [
             {"id": pav.id, "name": pav.name, "sequence": pav.sequence}
-            for pav in size_line.value_ids.sorted(lambda v: (v.sequence, v.name))
+            for pav in sorted(size_line.value_ids, key=self._size_sort_key)
         ]
 
-        # Other single-value attributes (if any)
-        other_ptavs = (template.attribute_line_ids - size_line).mapped("product_template_value_ids")
-        # If there are multiple non-size attributes with >1 value, pick first combination for preview
-        # or group by first value per attribute line
         other_ptav_ids = []
         color_parts = []
+        supplier_color = ""
         for al in (template.attribute_line_ids - size_line):
             ptav = al.product_template_value_ids[:1]
             if ptav:
                 other_ptav_ids.append(ptav.id)
                 color_parts.append(ptav.name)
+                if ptav.product_attribute_value_id.supplier_color and not supplier_color:
+                    supplier_color = ptav.product_attribute_value_id.supplier_color
 
         name_style, separator, name_description = template.name.partition(" - ")
         style = template.default_code or (name_style if separator else template.name)
         color = ", ".join(color_parts) or (name_description if separator else template.name)
+        color_options = self._get_template_color_options(template, size_line.attribute_id)
 
         price = template.standard_price
         if partner_id:
@@ -319,18 +435,28 @@ class PurchaseOrder(models.Model):
             "template_id": template.id,
             "style": style,
             "color": color,
+            "supplier_color": supplier_color,
+            "selected_color_ptav_id": color_options[0]["ptav_id"] if color_options else False,
+            "color_options": color_options,
+            "fabric": template.garment_fabric or "",
             "other_ptav_ids": other_ptav_ids,
             "size_pavs": size_pavs,
             "price": price,
             "price_formatted": format_amount(self.env, price, currency),
         }
 
-    def _detect_size_attribute(self, template_lines):
+    def _detect_template_size_attribute(self, template, template_lines):
+        multi_attr_lines = template.attribute_line_ids.filtered(lambda al: len(al.value_ids) > 1)
+        if multi_attr_lines:
+            return max(
+                multi_attr_lines,
+                key=lambda al: ("size" in al.attribute_id.name.lower(), len(al.value_ids)),
+            ).attribute_id
+
         attributes = defaultdict(lambda: self.env["product.template.attribute.value"])
         for line in template_lines:
             for value in line.product_template_attribute_value_ids:
                 attributes[value.attribute_id] |= value
-
         varying_attributes = {
             attribute: values
             for attribute, values in attributes.items()
@@ -340,10 +466,7 @@ class PurchaseOrder(models.Model):
             return self.env["product.attribute"]
         return max(
             varying_attributes,
-            key=lambda attribute: (
-                "size" in attribute.name.lower(),
-                len(varying_attributes[attribute]),
-            ),
+            key=lambda attribute: ("size" in attribute.name.lower(), len(varying_attributes[attribute])),
         )
 
     def _build_garment_matrix_payload(self):
@@ -371,6 +494,10 @@ class PurchaseOrder(models.Model):
                     "other_ptav_ids": row["other_ptav_ids"],
                     "style": row["style"],
                     "color": row["color"],
+                    "supplier_color": row["supplier_color"],
+                    "selected_color_ptav_id": row["selected_color_ptav_id"],
+                    "color_options": row["color_options"],
+                    "fabric": row["fabric"],
                     "cells": cells,
                     "total": row["total"],
                     "price": row["price"],
@@ -461,7 +588,7 @@ class PurchaseOrder(models.Model):
         return Markup('<div class="o_garment_matrix_sheet">%s</div>') % Markup("").join(sections)
 
     def _get_garment_matrix_rows(self, lines):
-        """Group multi-variant templates, leaving ordinary items in a smaller table."""
+        """Group multi-variant templates (even with 1 size entered), leaving single-variant items separate."""
         by_template = defaultdict(lambda: self.env["purchase.order.line"])
         for line in lines:
             by_template[line.product_id.product_tmpl_id] |= line
@@ -471,38 +598,27 @@ class PurchaseOrder(models.Model):
         other_lines = self.env["purchase.order.line"]
 
         for template, template_lines in by_template.items():
-            attributes = defaultdict(lambda: self.env["product.template.attribute.value"])
-            for line in template_lines:
-                for value in line.product_template_attribute_value_ids:
-                    attributes[value.attribute_id] |= value
-
-            varying_attributes = {
-                attribute: values
-                for attribute, values in attributes.items()
-                if len(values.product_attribute_value_id) > 1
-            }
-            if not varying_attributes or len(template_lines) < 2:
+            size_attribute = self._detect_template_size_attribute(template, template_lines)
+            if not size_attribute:
                 other_lines |= template_lines
                 continue
 
-            size_attribute = max(
-                varying_attributes,
-                key=lambda attribute: (
-                    "size" in attribute.name.lower(),
-                    len(varying_attributes[attribute]),
-                ),
-            )
-            # Include all defined size values on the template so 0-qty sizes are also editable
             template_size_line = template.attribute_line_ids.filtered(
                 lambda al: al.attribute_id == size_attribute
             )[:1]
             if template_size_line:
                 for pav in template_size_line.value_ids:
-                    column_meta[pav.id] = (pav.sequence, pav.name)
+                    column_meta[pav.id] = self._size_sort_key(pav) + (pav.name,)
             else:
-                for value in varying_attributes[size_attribute]:
-                    pav = value.product_attribute_value_id
-                    column_meta[pav.id] = (pav.sequence, pav.name)
+                for line in template_lines:
+                    for value in line.product_template_attribute_value_ids.filtered(
+                        lambda v: v.attribute_id == size_attribute
+                    ):
+                        pav = value.product_attribute_value_id
+                        column_meta[pav.id] = self._size_sort_key(pav) + (pav.name,)
+
+            color_options = self._get_template_color_options(template, size_attribute)
+            color_ptav_ids = {opt["ptav_id"] for opt in color_options}
 
             grouped = defaultdict(lambda: self.env["purchase.order.line"])
             for line in template_lines:
@@ -527,8 +643,22 @@ class PurchaseOrder(models.Model):
                 if not color and separator:
                     color = name_description
                 color = color or template.name
+
+                supplier_color = ", ".join(
+                    v.product_attribute_value_id.supplier_color
+                    for v in other_values
+                    if v.product_attribute_value_id.supplier_color
+                )
+                selected_color_ptav_id = next(
+                    (vid for vid in other_value_ids if vid in color_ptav_ids),
+                    False,
+                )
+
                 prices = grouped_lines.mapped("price_unit")
                 common_price = prices[0] if prices and all(price == prices[0] for price in prices) else None
+                fabrics = [l.garment_fabric for l in grouped_lines if l.garment_fabric]
+                fabric = fabrics[0] if fabrics else (template.garment_fabric or "")
+
                 status_ids = grouped_lines.mapped("garment_status_id")
                 status = status_ids[0] if len(status_ids) == 1 else self.env["garment.status.tag"]
                 status_dates = [d for d in grouped_lines.mapped("garment_status_date") if d]
@@ -539,6 +669,10 @@ class PurchaseOrder(models.Model):
                         "other_ptav_ids": list(other_value_ids),
                         "style": style,
                         "color": color,
+                        "supplier_color": supplier_color,
+                        "selected_color_ptav_id": selected_color_ptav_id,
+                        "color_options": color_options,
+                        "fabric": fabric,
                         "quantities": quantities,
                         "total": sum(grouped_lines.mapped("product_qty")),
                         "price": common_price,
@@ -551,10 +685,8 @@ class PurchaseOrder(models.Model):
                 )
 
         columns = [
-            (value_id, name)
-            for value_id, (_sequence, name) in sorted(
-                column_meta.items(), key=lambda item: (item[1][0], item[1][1])
-            )
+            (value_id, meta[-1])
+            for value_id, meta in sorted(column_meta.items(), key=lambda item: item[1])
         ]
         rows.sort(key=lambda row: (row["style"], row["color"]))
         return rows, columns, other_lines
@@ -655,11 +787,55 @@ class PurchaseOrderLine(models.Model):
 
     garment_status_id = fields.Many2one(
         "garment.status.tag",
-        string="Status",
+        string="Garment Status",
     )
     garment_status_date = fields.Date(
         string="Status Date",
     )
+    garment_fabric = fields.Char(
+        string="Self Fabric",
+    )
+
+    # Fabric PO fields
+    fabric_code = fields.Char(string="Fabric Code")
+    fabric_content_color = fields.Text(string="Content & Color")
+    fabric_weight = fields.Char(string="Weight")
+    fabric_width = fields.Char(string="Width")
+    fabric_name = fields.Char(string="Fabric")
+    fabric_surcharge = fields.Float(string="Surcharges", digits="Product Price")
+    fabric_total_fob = fields.Monetary(
+        string="Total FOB",
+        compute="_compute_fabric_total_fob",
+        currency_field="currency_id",
+    )
+    fabric_send_to = fields.Char(string="Send To")
+    fabric_sampling_ydg = fields.Char(string="Bulk Ydg (Sampling)")
+    fabric_notes_internal = fields.Text(string="Notes Intern ORAKI")
+    fabric_notes_vendor = fields.Text(string="Notes ORAKI / Manufacturer")
+
+    @api.depends("price_subtotal", "fabric_surcharge")
+    def _compute_fabric_total_fob(self):
+        for line in self:
+            line.fabric_total_fob = line.price_subtotal + (line.fabric_surcharge or 0.0)
+
+    def _product_id_change(self):
+        res = super()._product_id_change()
+        for line in self:
+            tmpl = line.product_id.product_tmpl_id
+            if tmpl:
+                if tmpl.garment_fabric and not line.garment_fabric:
+                    line.garment_fabric = tmpl.garment_fabric
+                if tmpl.fabric_code and not line.fabric_code:
+                    line.fabric_code = tmpl.fabric_code
+                if tmpl.fabric_content_color and not line.fabric_content_color:
+                    line.fabric_content_color = tmpl.fabric_content_color
+                if tmpl.fabric_weight and not line.fabric_weight:
+                    line.fabric_weight = tmpl.fabric_weight
+                if tmpl.fabric_width and not line.fabric_width:
+                    line.fabric_width = tmpl.fabric_width
+                if tmpl.fabric_name and not line.fabric_name:
+                    line.fabric_name = tmpl.fabric_name
+        return res
 
     @api.onchange("garment_status_id")
     def _onchange_garment_status_id(self):
